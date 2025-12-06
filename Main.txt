@@ -1,0 +1,73 @@
+import java.util.Scanner;
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("Поиск в Википедии");
+        Scanner scanner = new Scanner(System.in);
+        while (true) {
+            System.out.print("Введите поисковый запрос (или 'exit' для выхода): ");
+            String req = scanner.nextLine();
+            if ("exit".equalsIgnoreCase(req)) {
+                System.out.println("Завершение программы");
+                break;
+            }
+            if (req.trim().isEmpty()) {
+                System.out.println("Ввод пустого запроса, повторите ввод");
+                continue;
+            }
+            Wiki searcher = new Wiki();
+            String jsonResult = searcher.search(req);
+            if (jsonResult != null) {
+                Wiki.SearchResult[] results = searcher.parseResults(jsonResult);
+                if (results.length > 0) {
+                    System.out.println("\nНАЙДЕННЫЕ СТАТЬИ:");
+                    for (int i = 0; i < results.length; i++) {
+                        Wiki.SearchResult article = results[i];
+                        System.out.println((i + 1) + ". " + article.title);
+                        String cleanSnippet = article.snippet.replace("<span class=\"searchmatch\">", "").replace("</span>", "").replace("&nbsp;", " ");
+                        System.out.println("   Предварительный просмотр: " + cleanSnippet);
+                        System.out.println("   ID: " + article.pageid);
+                        System.out.println();
+                    }
+                    System.out.println("Всего найдено: " + results.length + " статей");
+                    System.out.print("\nВведите номер статьи для открытия (или 0 для нового поиска): ");
+                    try {
+                        int choice = scanner.nextInt();
+                        scanner.nextLine();
+                        if (choice > 0 && choice <= results.length) {
+                            Wiki.SearchResult selectedArticle = results[choice - 1];
+                            System.out.println("Открываем статью: " + selectedArticle.title);
+                            openInBrowser(selectedArticle.pageid);
+                        } else if (choice == 0) {
+                            System.out.println("Продолжение поиска...");
+                        } else {
+                            System.out.println("Неверный номер статьи");
+                        }
+                    } catch (Exception e) {
+                        System.out.println("Ошибка ввода");
+                        scanner.nextLine();
+                    }
+                } else {
+                    System.out.println("По вашему запросу не были найдены статьи в Википедии");
+                }
+            }
+        }
+
+        scanner.close();
+    }
+    private static void openInBrowser(int pageId) {
+        try {
+            String url = "https://ru.wikipedia.org/w/index.php?curid=" + pageId;
+            System.out.println("Ссылка: " + url);
+            java.net.URI uri = java.net.URI.create(url);
+            java.awt.Desktop desktop = java.awt.Desktop.getDesktop();
+            if (desktop.isSupported(java.awt.Desktop.Action.BROWSE)) {
+                desktop.browse(uri);
+                System.out.println("Статья открывается в браузере...");
+            } else {
+                System.out.println("Открытие браузера не поддерживается на этой системе");
+            }
+        } catch (Exception e) {
+            System.out.println("Ошибка при открытии браузера: " + e.getMessage());
+        }
+    }
+}

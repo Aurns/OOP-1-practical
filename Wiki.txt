@@ -1,0 +1,67 @@
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import com.google.gson.Gson;
+public class Wiki {
+    public String search(String req) {
+        try {
+            System.out.println("Поиск: " + req);
+            String enreq = URLEncoder.encode(req, "UTF-8");
+            System.out.println("Закодированный запрос: " + enreq);
+            String urlS = "https://ru.wikipedia.org/w/api.php?" + "action=query&list=search&utf8=&format=json&srsearch=" + enreq;
+            System.out.println("URL запроса: " + urlS);
+            URL url = new URL(urlS);
+            HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+            connection.setRequestMethod("GET");
+            connection.setRequestProperty("User-Agent", "WikiSearcher/1.0 (https://example.com; student@example.com)");
+            BufferedReader read = new BufferedReader(new InputStreamReader(connection.getInputStream()));
+            StringBuilder response = new StringBuilder();
+            String line;
+            while ((line = read.readLine()) != null) {
+                response.append(line);
+            }
+            read.close();
+            System.out.println("Длина ответа от Википедии: " + response.length() + " символов");
+            return response.toString();
+
+        } catch (Exception e) {
+            System.out.println("Ошибка при поиске: " + e.getMessage());
+            return null;
+        }
+    }
+    public SearchResult[] parseResults(String json) {
+        try {
+            Gson gson = new Gson();
+            WikiResponse res = gson.fromJson(json, WikiResponse.class);
+
+            if (res != null && res.query != null && res.query.search != null) {
+                System.out.println("Найдено статей: " + res.query.search.length);
+                return res.query.search;
+            }
+        } catch (Exception e) {
+            System.out.println("Ошибка при разборе JSON: " + e.getMessage());
+        }
+        return new SearchResult[0]; // возвращаем пустой массив при ошибке
+    }
+
+    public static class WikiResponse {
+        public Query query;
+    }
+
+    public static class Query {
+        public SearchInfo searchinfo;
+        public SearchResult[] search;
+    }
+
+    public static class SearchInfo {
+        public int totalhits;
+    }
+
+    public static class SearchResult {
+        public String title;
+        public int pageid;
+        public String snippet;
+    }
+}
